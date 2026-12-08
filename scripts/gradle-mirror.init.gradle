@@ -1,0 +1,22 @@
+def mirror = System.getenv('CAFE_DATE_MAVEN_MIRROR')
+if (mirror) {
+    gradle.beforeProject { project ->
+        project.buildscript.repositories {
+            maven { url = uri(mirror + '/google') }
+            maven { url = uri(mirror + '/central') }
+            maven { url = uri(mirror + '/gradle-plugin') }
+        }
+    }
+    gradle.settingsEvaluated { settings ->
+        settings.dependencyResolutionManagement.repositories {
+            maven { url = uri(mirror + '/google') }
+            maven { url = uri(mirror + '/central') }
+            maven { url = uri(mirror + '/gradle-plugin') }
+        }
+        settings.pluginManagement.repositories {
+            maven { url = uri(mirror + '/google') }
+            maven { url = uri(mirror + '/central') }
+            maven { url = uri(mirror + '/gradle-plugin') }
+        }
+    }
+}
