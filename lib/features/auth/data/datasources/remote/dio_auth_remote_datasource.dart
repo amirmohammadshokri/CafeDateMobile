@@ -1,3 +1,4 @@
+import '../../../domain/entities/registration_path.dart';
 import '../../models/requests/otp_request_model.dart';
 import '../../models/requests/otp_verify_model.dart';
 import 'package:dio/dio.dart';
@@ -22,10 +23,16 @@ class DioAuthRemoteDataSource implements AuthRemoteDataSource {
     String phone,
     String challengeId,
     String code,
+    RegistrationPath registrationPath,
   ) async {
     final response = await dio.post<Map<String, dynamic>>(
       '/auth/mobile/verify',
-      data: OtpVerifyModel(phone, challengeId, code).toJson(),
+      data: OtpVerifyModel(
+        phone,
+        challengeId,
+        code,
+        registrationPath.value,
+      ).toJson(),
     );
     return UserModel.fromJson(response.data!);
   }

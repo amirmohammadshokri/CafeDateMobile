@@ -6,6 +6,9 @@ import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/auth/presentation/pages/otp_page.dart';
 import '../../features/auth/presentation/pages/session_page.dart';
 import '../../features/home/presentation/pages/home_page.dart';
+import '../../features/locations/presentation/locations_page.dart';
+import '../../features/profile/presentation/pages/profile_page.dart';
+import '../../features/venues/presentation/pages/place_page.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier(0);
@@ -23,7 +26,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       }
       final value = auth.asData!.value;
       if (value.user != null) {
-        return path == '/home' ? null : '/home';
+        return path == '/home' || path == '/locations' || path == '/profile' || (path == '/place' && value.user!.roles.contains('BusinessOwner')) ? null : '/home';
       }
       if (path == '/otp' && value.challenge != null) {
         return null;
@@ -35,6 +38,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/login', builder: (_, _) => const LoginPage()),
       GoRoute(path: '/otp', builder: (_, _) => const OtpPage()),
       GoRoute(path: '/home', builder: (_, _) => const HomePage()),
+      GoRoute(path: '/locations', builder: (_, _) => const LocationsPage()),
+      GoRoute(path: '/profile', builder: (_, _) => const ProfilePage()),
+      GoRoute(path: '/place', builder: (_, _) => const PlacePage()),
     ],
   );
   ref.onDispose(() {

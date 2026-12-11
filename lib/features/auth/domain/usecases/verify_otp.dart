@@ -1,3 +1,4 @@
+import '../entities/registration_path.dart';
 import '../../../../core/domain/failures/app_failure.dart';
 import '../../../../core/domain/result/result.dart';
 import '../repositories/auth_repository.dart';
@@ -10,6 +11,7 @@ class VerifyOtp {
     String phone,
     String challengeId,
     String code,
+    RegistrationPath registrationPath,
   ) {
     final digits = String.fromCharCodes(
       code.trim().runes.map(
@@ -27,6 +29,6 @@ class VerifyOtp {
         ),
       );
     }
-    return repository.verifyOtp(phone, challengeId, digits);
+    return repository.verifyOtp(phone, challengeId, digits, registrationPath);
   }
 }

@@ -1,3 +1,4 @@
+import '../../domain/entities/registration_path.dart';
 import '../../../../core/domain/failures/app_failure.dart';
 import '../../../../core/domain/result/result.dart';
 import '../../../../core/network/error_mapping/map_exception.dart';
@@ -26,9 +27,14 @@ class AuthRepositoryImpl implements AuthRepository {
     String phone,
     String challengeId,
     String code,
+    RegistrationPath registrationPath,
   ) async {
     try {
-      return Success(mapUser(await remote.verifyOtp(phone, challengeId, code)));
+      return Success(
+        mapUser(
+          await remote.verifyOtp(phone, challengeId, code, registrationPath),
+        ),
+      );
     } catch (error) {
       return Failure(mapException(error));
     }

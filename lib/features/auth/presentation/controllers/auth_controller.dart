@@ -3,6 +3,7 @@ import '../../../../core/domain/result/result.dart';
 import '../../domain/value_objects/mobile_number.dart';
 import '../../providers/auth_providers.dart';
 import '../states/auth_state.dart';
+import '../../domain/entities/registration_path.dart';
 
 final authControllerProvider = AsyncNotifierProvider<AuthController, AuthState>(
   AuthController.new,
@@ -20,7 +21,10 @@ class AuthController extends AsyncNotifier<AuthState> {
     }
   }
 
-  Future<bool> requestOtp(String phone) async {
+  Future<bool> requestOtp(
+    String phone, {
+    RegistrationPath? registrationPath,
+  }) async {
     final current = state.asData?.value ?? const AuthState();
     if (current.busy) {
       return false;
@@ -30,7 +34,11 @@ class AuthController extends AsyncNotifier<AuthState> {
     switch (result) {
       case Success(:final value):
         state = AsyncData(
-          AuthState(challenge: value, phone: MobileNumber.normalize(phone)),
+          AuthState(
+            challenge: value,
+            phone: MobileNumber.normalize(phone),
+            registrationPath: registrationPath ?? current.registrationPath,
+          ),
         );
         return true;
       case Failure(:final failure):
@@ -49,6 +57,7 @@ class AuthController extends AsyncNotifier<AuthState> {
       current.phone,
       current.challenge!.id,
       code,
+      current.registrationPath,
     );
     switch (result) {
       case Success(:final value):

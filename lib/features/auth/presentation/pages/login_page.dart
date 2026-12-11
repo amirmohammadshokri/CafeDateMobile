@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../shared/presentation/widgets/auth_frame.dart';
 import '../../../../shared/presentation/widgets/failure_banner.dart';
 import '../controllers/auth_controller.dart';
+import '../../domain/entities/registration_path.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
@@ -15,6 +16,7 @@ class LoginPage extends ConsumerStatefulWidget {
 
 class _LoginPageState extends ConsumerState<LoginPage> {
   final phone = TextEditingController();
+  RegistrationPath registrationPath = RegistrationPath.personal;
   @override
   void dispose() {
     phone.dispose();
@@ -24,7 +26,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   Future<void> submit() async {
     final success = await ref
         .read(authControllerProvider.notifier)
-        .requestOtp(phone.text);
+        .requestOtp(phone.text, registrationPath: registrationPath);
     if (success && mounted) {
       context.go('/otp');
     }
@@ -42,6 +44,24 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             FailureBanner(failure: auth?.failure),
+            SegmentedButton<RegistrationPath>(
+              segments: const [
+                ButtonSegment(
+                  value: RegistrationPath.personal,
+                  label: Text('کاربر'),
+                ),
+                ButtonSegment(
+                  value: RegistrationPath.venueOwner,
+                  label: Text('صاحب محل قرار'),
+                ),
+              ],
+              selected: {registrationPath},
+              onSelectionChanged: busy
+                  ? null
+                  : (values) =>
+                        setState(() => registrationPath = values.single),
+            ),
+            const SizedBox(height: 20),
             TextField(
               controller: phone,
               textDirection: TextDirection.ltr,
