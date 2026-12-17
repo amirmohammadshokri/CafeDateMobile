@@ -1,5 +1,5 @@
 import '../../providers/venue_providers.dart';
-import '../../../../shared/presentation/widgets/spaced_form_list.dart';
+import '../../../../shared/presentation/widgets/setup_wizard.dart';
 import '../../../locations/domain/location_selection.dart';
 import '../../../locations/presentation/location_fields.dart';
 import '../../../photos/presentation/widgets/photo_gallery.dart';
@@ -36,7 +36,7 @@ class PlaceForm extends ConsumerStatefulWidget {
 }
 
 class _PlaceFormState extends ConsumerState<PlaceForm> {
-  final form = GlobalKey<FormState>();
+  late bool exists;
   late final TextEditingController title, address, phone;
   String? failure;
   late LocationSelection location;
@@ -49,6 +49,7 @@ class _PlaceFormState extends ConsumerState<PlaceForm> {
   void initState() {
     super.initState();
     final p = widget.place;
+    exists = p != null;
     advantageIds = (p?['advantagePublicIds'] as List? ?? [])
         .cast<String>()
         .toSet();
@@ -123,7 +124,16 @@ class _PlaceFormState extends ConsumerState<PlaceForm> {
           },
   );
   Future<void> save() async {
-    if (!form.currentState!.validate()) return;
+    if (opening == null ||
+        closing == null ||
+        !location.isComplete ||
+        title.text.trim().isEmpty ||
+        address.text.trim().isEmpty) {
+      setState(
+        () => failure = 'اطلاعات ضروری مکان را در مراحل قبل تکمیل کنید.',
+      );
+      return;
+    }
     setState(() {
       saving = true;
       failure = null;
@@ -140,7 +150,8 @@ class _PlaceFormState extends ConsumerState<PlaceForm> {
         'address': address.text.trim(),
         'businessPhone': phone.text.trim().isEmpty ? null : phone.text.trim(),
         'isClosed': isClosed,
-      }, exists: widget.place != null);
+      }, exists: exists);
+      exists = true;
       ref.invalidate(ownPlaceProvider);
       ref.invalidate(venueListProvider);
       if (mounted)
@@ -155,172 +166,236 @@ class _PlaceFormState extends ConsumerState<PlaceForm> {
   }
 
   @override
-  Widget build(BuildContext context) => Form(
-    key: form,
-    child: SpacedFormList(
-      children: [
-        if (failure != null)
-          Text(
-            failure!,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
+  Widget build(BuildContext context) => SetupWizard(
+    saving: saving,
+    error: failure,
+    onSave: save,
+    onStepChanged: () => setState(() {}),
+    saveLabel: 'ذخیره اطلاعات مکان',
+    steps: [
+      SetupStep(
+        title: 'مکانت را معرفی کن',
+        description:
+            'نام و نوع مکان را مشخص کن تا کاربران راحت‌تر پیدایت کنند.',
+        icon: Icons.storefront_outlined,
+        children: [
+          TextFormField(
+            controller: title,
+            enabled: !saving,
+            decoration: const InputDecoration(labelText: 'نام مکان'),
+            validator: (v) =>
+                v == null || v.trim().isEmpty ? 'نام مکان را وارد کنید.' : null,
           ),
-        TextFormField(
-          controller: title,
-          decoration: const InputDecoration(labelText: 'نام مکان'),
-          validator: (v) =>
-              v == null || v.trim().isEmpty ? 'نام مکان را وارد کنید' : null,
-        ),
-        TextFormField(
-          controller: address,
-          decoration: const InputDecoration(labelText: 'نشانی'),
-          validator: (v) =>
-              v == null || v.trim().isEmpty ? 'نشانی را وارد کنید' : null,
-        ),
-        DropdownButtonFormField<int>(
-          initialValue: type,
-          decoration: const InputDecoration(labelText: 'نوع مکان'),
-          items: const [
-            DropdownMenuItem(value: 1, child: Text('کافه')),
-            DropdownMenuItem(value: 2, child: Text('سینما')),
-            DropdownMenuItem(value: 3, child: Text('رستوران')),
-            DropdownMenuItem(value: 4, child: Text('کافه بازی')),
-            DropdownMenuItem(value: 5, child: Text('کافه رستوران')),
-          ],
-          onChanged: (v) => setState(() => type = v ?? 1),
-        ),
-        TextFormField(
-          controller: phone,
-          keyboardType: TextInputType.phone,
-          textDirection: TextDirection.ltr,
-          decoration: const InputDecoration(labelText: 'تلفن مکان'),
-        ),
-        Row(
-          children: [
-            Expanded(
-              child: timeField('ساعت بازشدن', opening, (v) => opening = v),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: timeField('ساعت بسته‌شدن', closing, (v) => closing = v),
-            ),
-          ],
-        ),
-        const Text(
-          'ساعت‌ها به وقت ایران هستند. ساعت پایان می‌تواند مربوط به بعد از نیمه‌شب باشد.',
-        ),
-        for (var index = 0; index < mobiles.length; index++)
+          DropdownButtonFormField<int>(
+            initialValue: type,
+            decoration: const InputDecoration(labelText: 'نوع مکان'),
+            items: const [
+              DropdownMenuItem(value: 1, child: Text('کافه')),
+              DropdownMenuItem(value: 2, child: Text('سینما')),
+              DropdownMenuItem(value: 3, child: Text('رستوران')),
+              DropdownMenuItem(value: 4, child: Text('کافه بازی')),
+              DropdownMenuItem(value: 5, child: Text('کافه رستوران')),
+            ],
+            onChanged: saving ? null : (v) => setState(() => type = v ?? 1),
+          ),
+        ],
+      ),
+      SetupStep(
+        title: 'آدرس دقیق مکان',
+        description:
+            'استان و شهر را انتخاب کن و سپس روی نقطهٔ دقیق مکان در نقشه بزن.',
+        icon: Icons.map_outlined,
+        children: [
+          TextFormField(
+            controller: address,
+            enabled: !saving,
+            maxLines: 3,
+            decoration: const InputDecoration(labelText: 'نشانی کامل'),
+            validator: (v) =>
+                v == null || v.trim().isEmpty ? 'نشانی را وارد کنید.' : null,
+          ),
+          LocationFields(
+            value: location,
+            enabled: !saving,
+            onChanged: (v) => setState(() => location = v),
+          ),
+        ],
+      ),
+      SetupStep(
+        title: 'چه ساعتی باز هستی؟',
+        description:
+            'ساعت کاری به وقت ایران است؛ زمان پایان می‌تواند پس از نیمه‌شب باشد.',
+        icon: Icons.access_time,
+        children: [
           Row(
             children: [
               Expanded(
-                child: TextFormField(
-                  controller: mobiles[index],
-                  keyboardType: TextInputType.phone,
-                  textDirection: TextDirection.ltr,
-                  decoration: InputDecoration(
-                    labelText: 'شماره موبایل ${index + 1}',
-                  ),
-                  validator: (value) =>
-                      !RegExp(r'^09[0-9]{9}$').hasMatch(value?.trim() ?? '')
-                      ? 'شماره معتبر مثل 09123456789 وارد کنید.'
-                      : mobiles
-                                .where((m) => m.text.trim() == value!.trim())
-                                .length >
-                            1
-                      ? 'شماره تکراری است.'
-                      : null,
-                ),
+                child: timeField('ساعت بازشدن', opening, (v) => opening = v),
               ),
-              IconButton(
-                onPressed: saving
-                    ? null
-                    : () => setState(() {
-                        final removed = mobiles.removeAt(index);
-                        WidgetsBinding.instance.addPostFrameCallback(
-                          (_) => removed.dispose(),
-                        );
-                      }),
-                icon: const Icon(Icons.remove_circle_outline),
+              const SizedBox(width: 12),
+              Expanded(
+                child: timeField('ساعت بسته‌شدن', closing, (v) => closing = v),
               ),
             ],
           ),
-        if (mobiles.length < 3)
-          OutlinedButton.icon(
-            onPressed: saving
-                ? null
-                : () => setState(() => mobiles.add(TextEditingController())),
-            icon: const Icon(Icons.add_call),
-            label: const Text('افزودن شماره موبایل'),
+          SwitchListTile.adaptive(
+            title: const Text('تعطیلی دستی مکان'),
+            subtitle: const Text(
+              'با فعال‌کردن این گزینه، مکان فعلاً بسته نمایش داده می‌شود.',
+            ),
+            value: isClosed,
+            onChanged: saving ? null : (v) => setState(() => isClosed = v),
           ),
-        SwitchListTile(
-          value: isClosed,
-          title: const Text('تعطیلی دستی مکان'),
-          onChanged: (v) => setState(() => isClosed = v),
-        ),
-        LocationFields(
-          value: location,
-          enabled: !saving,
-          onChanged: (value) => setState(() => location = value),
-        ),
-        Card(
-          margin: EdgeInsets.zero,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+          TextFormField(
+            controller: phone,
+            enabled: !saving,
+            keyboardType: TextInputType.phone,
+            textDirection: TextDirection.ltr,
+            decoration: const InputDecoration(labelText: 'تلفن ثابت مکان'),
+          ),
+          for (var index = 0; index < mobiles.length; index++)
+            Row(
               children: [
-                const Text(
-                  'امکانات مکان',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 12),
-                ref
-                    .watch(placeAdvantagesProvider)
-                    .when(
-                      loading: () => const LinearProgressIndicator(),
-                      error: (_, _) => TextButton(
-                        onPressed: () =>
-                            ref.invalidate(placeAdvantagesProvider),
-                        child: const Text('دریافت امکانات؛ تلاش دوباره'),
-                      ),
-                      data: (items) => items.isEmpty
-                          ? const Text(
-                              'هنوز امکاناتی توسط مدیر تعریف نشده است.',
-                            )
-                          : Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: [
-                                for (final item in items)
-                                  FilterChip(
-                                    label: Text(item['title'] as String),
-                                    selected: advantageIds.contains(
-                                      item['publicId'],
-                                    ),
-                                    onSelected: saving
-                                        ? null
-                                        : (selected) => setState(() {
-                                            final id =
-                                                item['publicId'] as String;
-                                            if (selected) {
-                                              advantageIds.add(id);
-                                            } else {
-                                              advantageIds.remove(id);
-                                            }
-                                          }),
-                                  ),
-                              ],
-                            ),
+                Expanded(
+                  child: TextFormField(
+                    key: ObjectKey(mobiles[index]),
+                    controller: mobiles[index],
+                    enabled: !saving,
+                    keyboardType: TextInputType.phone,
+                    textDirection: TextDirection.ltr,
+                    decoration: InputDecoration(
+                      labelText: 'موبایل ${index + 1}',
                     ),
+                    validator: (v) =>
+                        !RegExp(r'^09[0-9]{9}$').hasMatch(v?.trim() ?? '')
+                        ? 'شماره موبایل معتبر وارد کنید.'
+                        : mobiles
+                                  .where((m) => m.text.trim() == v!.trim())
+                                  .length >
+                              1
+                        ? 'شماره تکراری است.'
+                        : null,
+                  ),
+                ),
+                IconButton(
+                  onPressed: saving
+                      ? null
+                      : () => setState(() {
+                          final removed = mobiles.removeAt(index);
+                          WidgetsBinding.instance.addPostFrameCallback(
+                            (_) => removed.dispose(),
+                          );
+                        }),
+                  icon: const Icon(Icons.remove_circle_outline),
+                ),
               ],
             ),
+          if (mobiles.length < 3)
+            OutlinedButton.icon(
+              onPressed: saving
+                  ? null
+                  : () => setState(() => mobiles.add(TextEditingController())),
+              icon: const Icon(Icons.add_call),
+              label: const Text('افزودن شماره موبایل'),
+            ),
+        ],
+      ),
+      SetupStep(
+        title: 'امکانات مکانت چیست؟',
+        description: 'فقط امکاناتی را انتخاب کن که در این مکان ارائه می‌شوند.',
+        icon: Icons.checklist_rounded,
+        children: [
+          ref
+              .watch(placeAdvantagesProvider)
+              .when(
+                loading: () => const LinearProgressIndicator(),
+                error: (_, _) => TextButton(
+                  onPressed: () => ref.invalidate(placeAdvantagesProvider),
+                  child: const Text('دریافت امکانات؛ تلاش دوباره'),
+                ),
+                data: (items) => Wrap(
+                  spacing: 10,
+                  runSpacing: 12,
+                  children: [
+                    for (final item in items)
+                      FilterChip(
+                        label: Text(item['title'] as String),
+                        selected: advantageIds.contains(item['publicId']),
+                        onSelected: saving
+                            ? null
+                            : (selected) => setState(() {
+                                final id = item['publicId'] as String;
+                                if (selected) {
+                                  advantageIds.add(id);
+                                } else {
+                                  advantageIds.remove(id);
+                                }
+                              }),
+                      ),
+                  ],
+                ),
+              ),
+        ],
+      ),
+      const SetupStep(
+        title: 'فضای مکان را نشان بده',
+        description:
+            'با چند عکس روشن از فضا و ورودی، انتخاب را برای مهمان‌ها راحت‌تر کن. تغییر عکس‌ها بلافاصله ذخیره می‌شود.',
+        icon: Icons.add_photo_alternate_outlined,
+        children: [PhotoGallery(category: 'appointment-places')],
+      ),
+      SetupStep(
+        title: 'برای معرفی آماده‌ای؟',
+        description:
+            'این اطلاعات در فهرست مکان‌ها نمایش داده می‌شود. قبل از ذخیره یک بار مرور کن.',
+        icon: Icons.task_alt_rounded,
+        children: [
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Icon(Icons.storefront, size: 52),
+                  const SizedBox(height: 18),
+                  Text(
+                    title.text,
+                    style: const TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(address.text),
+                  const SizedBox(height: 14),
+                  Text(
+                    opening == null || closing == null
+                        ? 'ساعت کاری انتخاب نشده'
+                        : 'ساعت کاری: ${clock(opening!).substring(0, 5)} تا ${clock(closing!).substring(0, 5)}',
+                  ),
+                  if (isClosed) const Text('فعلاً بسته است'),
+                  if (phone.text.isNotEmpty)
+                    Text(phone.text, textDirection: TextDirection.ltr),
+                  for (final mobile in mobiles)
+                    Text(mobile.text, textDirection: TextDirection.ltr),
+                  const SizedBox(height: 14),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final item
+                          in ref.watch(placeAdvantagesProvider).asData?.value ??
+                              <Map<String, dynamic>>[])
+                        if (advantageIds.contains(item['publicId']))
+                          Chip(label: Text(item['title'] as String)),
+                    ],
+                  ),
+                ],
+              ),
+            ),
           ),
-        ),
-        PhotoGallery(category: 'appointment-places'),
-        FilledButton(
-          onPressed: saving ? null : save,
-          child: Text(saving ? 'در حال ذخیره...' : 'ذخیره'),
-        ),
-      ],
-    ),
+        ],
+      ),
+    ],
   );
 }

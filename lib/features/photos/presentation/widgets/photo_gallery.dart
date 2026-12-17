@@ -86,25 +86,53 @@ class _PhotoGalleryState extends ConsumerState<PhotoGallery> {
                       ref.invalidate(photosProvider(widget.category)),
                   child: const Text('دریافت تصاویر ناموفق بود؛ تلاش دوباره'),
                 ),
-                data: (items) => items.isEmpty
-                    ? const Text('هنوز تصویری اضافه نشده است.')
-                    : SizedBox(
-                        height: 140,
-                        child: ListView.separated(
-                          scrollDirection: Axis.horizontal,
-                          itemCount: items.length,
-                          separatorBuilder: (_, _) => const SizedBox(width: 12),
-                          itemBuilder: (_, index) => SizedBox(
-                            width: 140,
-                            child: _PhotoTile(
-                              publicId: items[index].publicId,
-                              onDelete: busy
-                                  ? null
-                                  : () => remove(items[index].publicId),
+                data: (items) => GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                    childAspectRatio: .85,
+                  ),
+                  itemCount: items.length + 1,
+                  itemBuilder: (_, index) => index == items.length
+                      ? Material(
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.primary.withValues(alpha: .08),
+                          borderRadius: BorderRadius.circular(16),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(16),
+                            onTap: busy ? null : add,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                border: Border.all(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.primary.withValues(alpha: .4),
+                                ),
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              child: const Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(Icons.add_a_photo_outlined, size: 32),
+                                  SizedBox(height: 12),
+                                  Text('افزودن عکس'),
+                                ],
+                              ),
                             ),
                           ),
+                        )
+                      : _PhotoTile(
+                          key: ValueKey(items[index].publicId),
+                          publicId: items[index].publicId,
+                          onDelete: busy
+                              ? null
+                              : () => remove(items[index].publicId),
                         ),
-                      ),
+                ),
               ),
           OutlinedButton.icon(
             onPressed: busy ? null : add,
@@ -118,7 +146,7 @@ class _PhotoGalleryState extends ConsumerState<PhotoGallery> {
 }
 
 class _PhotoTile extends ConsumerWidget {
-  const _PhotoTile({required this.publicId, required this.onDelete});
+  const _PhotoTile({super.key, required this.publicId, required this.onDelete});
   final String publicId;
   final VoidCallback? onDelete;
   @override

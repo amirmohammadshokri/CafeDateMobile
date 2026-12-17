@@ -12,6 +12,7 @@ class ProfileRepository {
       rethrow;
     }
   }
+
   Future<void> save(Map<String, dynamic> input, {required bool exists}) async {
     if (exists) {
       await _dio.put<void>('/me/profile', data: input);
