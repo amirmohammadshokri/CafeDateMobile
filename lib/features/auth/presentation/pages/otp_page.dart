@@ -60,9 +60,16 @@ class _OtpPageState extends ConsumerState<OtpPage> {
                 color: Colors.amber.shade100,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: SelectableText(
-                'فقط محیط توسعه — کد تست: ${challenge.testCode}',
-                textAlign: TextAlign.center,
+              child: DefaultTextStyle(
+                style: const TextStyle(
+                  color: Color(0xff402b00),
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+                child: SelectableText(
+                  'فقط محیط توسعه — کد تست: ${challenge.testCode}',
+                  textAlign: TextAlign.center,
+                ),
               ),
             ),
           TextField(

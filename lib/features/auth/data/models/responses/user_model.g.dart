@@ -13,6 +13,7 @@ UserModel _$UserModelFromJson(Map<String, dynamic> json) => UserModel(
   permissions: (json['permissions'] as List<dynamic>)
       .map((e) => e as String)
       .toList(),
+  registrationPath: (json['registrationPath'] as num?)?.toInt() ?? 1,
 );
 
 Map<String, dynamic> _$UserModelToJson(UserModel instance) => <String, dynamic>{
@@ -20,4 +21,5 @@ Map<String, dynamic> _$UserModelToJson(UserModel instance) => <String, dynamic>{
   'userName': instance.userName,
   'roles': instance.roles,
   'permissions': instance.permissions,
+  'registrationPath': instance.registrationPath,
 };

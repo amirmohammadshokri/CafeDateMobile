@@ -8,11 +8,13 @@ class UserModel {
     required this.userName,
     required this.roles,
     required this.permissions,
+    this.registrationPath = 1,
   });
   final String publicId;
   final String userName;
   final List<String> roles;
   final List<String> permissions;
+  final int registrationPath;
   factory UserModel.fromJson(Map<String, dynamic> json) {
     return _$UserModelFromJson(json);
   }

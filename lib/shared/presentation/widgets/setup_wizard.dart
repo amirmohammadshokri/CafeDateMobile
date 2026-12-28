@@ -22,7 +22,13 @@ class SetupWizard extends StatefulWidget {
     this.error,
     this.saveLabel = 'ذخیره و پایان',
     this.onStepChanged,
+    this.initialStep = 0,
+    this.onStepIndexChanged,
+    this.draftStatus,
   });
+  final int initialStep;
+  final ValueChanged<int>? onStepIndexChanged;
+  final String? draftStatus;
   final List<SetupStep> steps;
   final Future<void> Function() onSave;
   final bool saving;
@@ -34,7 +40,13 @@ class SetupWizard extends StatefulWidget {
 }
 
 class _SetupWizardState extends State<SetupWizard> {
-  int current = 0;
+  late int current;
+  @override
+  void initState() {
+    super.initState();
+    current = widget.initialStep.clamp(0, widget.steps.length - 1);
+  }
+
   final form = GlobalKey<FormState>();
   final scroll = ScrollController();
   @override
@@ -47,6 +59,7 @@ class _SetupWizardState extends State<SetupWizard> {
     FocusScope.of(context).unfocus();
     setState(() => current = next);
     widget.onStepChanged?.call();
+    widget.onStepIndexChanged?.call(next);
     if (scroll.hasClients) scroll.jumpTo(0);
   }
 
@@ -54,10 +67,8 @@ class _SetupWizardState extends State<SetupWizard> {
   Widget build(BuildContext context) {
     final step = widget.steps[current];
     return PopScope(
-      canPop: !widget.saving && current == 0,
-      onPopInvokedWithResult: (popped, _) {
-        if (!popped && !widget.saving && current > 0) move(current - 1);
-      },
+      canPop: !widget.saving,
+      onPopInvokedWithResult: (popped, _) {},
       child: Column(
         children: [
           Padding(
@@ -81,6 +92,29 @@ class _SetupWizardState extends State<SetupWizard> {
                     ),
                   ],
                 ),
+                if (widget.draftStatus != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.cloud_done_outlined,
+                          size: 16,
+                          color: CafeColors.muted,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            widget.draftStatus!,
+                            style: const TextStyle(
+                              color: CafeColors.muted,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 const SizedBox(height: 12),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(8),

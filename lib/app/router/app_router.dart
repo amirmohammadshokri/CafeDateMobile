@@ -1,3 +1,12 @@
+import '../../features/profile/presentation/pages/my_profile_view_page.dart';
+import '../../features/services/top_up_page.dart';
+import '../../features/services/wallet_page.dart';
+import '../../features/services/service_preferences_page.dart';
+import '../../features/services/venue_services_page.dart';
+import '../../features/services/shop_page.dart';
+import '../../features/services/reservations_page.dart';
+import '../../features/venues/presentation/pages/business_owner_page.dart';
+import '../../features/profile/presentation/pages/completion_gate_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -26,7 +35,23 @@ final routerProvider = Provider<GoRouter>((ref) {
       }
       final value = auth.asData!.value;
       if (value.user != null) {
-        return path == '/home' || path == '/locations' || path == '/profile' || (path == '/place' && value.user!.roles.contains('BusinessOwner')) ? null : '/home';
+        if (path == '/profile' && value.user!.isVenueOwner) {
+          return '/owner-profile';
+        }
+        return path == '/setup-check' ||
+                path == '/home' ||
+                path == '/locations' ||
+                path == '/profile' ||
+                path == '/wallet' ||
+                path == '/topup' ||
+                path == '/reservations' ||
+                (!value.user!.isVenueOwner &&
+                    (path == '/services' || path == '/shop')) ||
+                (value.user!.isVenueOwner && path == '/venue-services') ||
+                ((path == '/place' || path == '/owner-profile') &&
+                    value.user!.isVenueOwner)
+            ? null
+            : '/setup-check';
       }
       if (path == '/otp' && value.challenge != null) {
         return null;
@@ -34,12 +59,86 @@ final routerProvider = Provider<GoRouter>((ref) {
       return path == '/login' ? null : '/login';
     },
     routes: [
+      GoRoute(
+        path: '/topup',
+        builder: (_, _) => TopUpPage(
+          venue:
+              ref
+                  .read(authControllerProvider)
+                  .asData
+                  ?.value
+                  .user
+                  ?.isVenueOwner ==
+              true,
+        ),
+      ),
+      GoRoute(
+        path: '/wallet',
+        builder: (_, _) => WalletPage(
+          venue:
+              ref
+                  .read(authControllerProvider)
+                  .asData
+                  ?.value
+                  .user
+                  ?.isVenueOwner ==
+              true,
+        ),
+      ),
+      GoRoute(
+        path: '/services',
+        builder: (_, _) => const ServicePreferencesPage(),
+      ),
+      GoRoute(
+        path: '/venue-services',
+        builder: (_, _) => const VenueServicesPage(),
+      ),
+      GoRoute(
+        path: '/shop',
+        builder: (_, s) =>
+            ShopPage(boost: s.uri.queryParameters['kind'] == 'boost'),
+      ),
+      GoRoute(
+        path: '/reservations',
+        builder: (_, _) => ReservationsPage(
+          venue:
+              ref
+                  .read(authControllerProvider)
+                  .asData
+                  ?.value
+                  .user
+                  ?.isVenueOwner ==
+              true,
+        ),
+      ),
+
       GoRoute(path: '/session', builder: (_, _) => const SessionPage()),
       GoRoute(path: '/login', builder: (_, _) => const LoginPage()),
       GoRoute(path: '/otp', builder: (_, _) => const OtpPage()),
-      GoRoute(path: '/home', builder: (_, _) => const HomePage()),
+      GoRoute(
+        path: '/setup-check',
+        builder: (_, _) => const CompletionGatePage(),
+      ),
+      GoRoute(
+        path: '/home',
+        builder: (_, state) => HomePage(
+          initialTab:
+              (state.uri.queryParameters['section'] == 'advertising' ||
+                  state.uri.queryParameters['section'] == 'venues')
+              ? 3
+              : 0,
+        ),
+      ),
       GoRoute(path: '/locations', builder: (_, _) => const LocationsPage()),
+      GoRoute(
+        path: '/my-profile',
+        builder: (_, _) => const MyProfileViewPage(),
+      ),
       GoRoute(path: '/profile', builder: (_, _) => const ProfilePage()),
+      GoRoute(
+        path: '/owner-profile',
+        builder: (_, _) => const BusinessOwnerPage(),
+      ),
       GoRoute(path: '/place', builder: (_, _) => const PlacePage()),
     ],
   );

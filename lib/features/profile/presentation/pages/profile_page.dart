@@ -1,3 +1,9 @@
+import 'dart:async';
+import '../../data/profile_draft_repository.dart';
+import '../widgets/profile_question_pages.dart';
+import '../../../services/service_support.dart';
+import '../../../../shared/presentation/widgets/profile_option_icon.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_theme.dart';
@@ -15,7 +21,14 @@ class ProfilePage extends ConsumerWidget {
   const ProfilePage({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-    appBar: AppBar(title: const Text('پروفایل من')),
+    appBar: AppBar(
+      title: const Text('پروفایل من'),
+      leading: IconButton(
+        tooltip: 'بازگشت به خانه',
+        icon: const Icon(Icons.arrow_back),
+        onPressed: () => context.go('/home'),
+      ),
+    ),
     body: ref
         .watch(profileProvider)
         .when(
@@ -32,7 +45,21 @@ class ProfilePage extends ConsumerWidget {
                   message: mapException(error).message,
                   retry: () => ref.invalidate(profileSetupProvider),
                 ),
-                data: (setup) => ProfileForm(profile: profile, setup: setup),
+                data: (setup) => ref
+                    .watch(profileDraftProvider)
+                    .when(
+                      loading: () =>
+                          const Center(child: CircularProgressIndicator()),
+                      error: (error, _) => _Retry(
+                        message: mapException(error).message,
+                        retry: () => ref.invalidate(profileDraftProvider),
+                      ),
+                      data: (draft) => ProfileForm(
+                        profile: profile,
+                        setup: setup,
+                        initialDraft: draft,
+                      ),
+                    ),
               ),
         ),
   );
@@ -59,14 +86,69 @@ class _Retry extends StatelessWidget {
 }
 
 class ProfileForm extends ConsumerStatefulWidget {
-  const ProfileForm({super.key, required this.profile, required this.setup});
+  const ProfileForm({
+    super.key,
+    required this.profile,
+    required this.setup,
+    this.initialDraft,
+  });
   final Map<String, dynamic>? profile;
   final ProfileSetupData setup;
+  final Map<String, dynamic>? initialDraft;
   @override
   ConsumerState<ProfileForm> createState() => _ProfileFormState();
 }
 
-class _ProfileFormState extends ConsumerState<ProfileForm> {
+class _ProfileFormState extends ConsumerState<ProfileForm>
+    with WidgetsBindingObserver {
+  late final ProfileDraftRepository drafts;
+  Timer? draftTimer;
+  bool draftReady = false, completed = false;
+  int currentStep = 0;
+  String draftStatus = 'پاسخ‌ها به‌صورت خصوصی ذخیره می‌شوند.';
+  void changed() {
+    if (!draftReady || completed || saving) return;
+    final value = drafts.snapshot(draft(), currentStep);
+    unawaited(drafts.saveLocal(value).catchError((_) {}));
+    draftTimer?.cancel();
+    draftTimer = Timer(const Duration(milliseconds: 600), () => persist(value));
+  }
+
+  Future<void> persist([Map<String, dynamic>? value]) async {
+    if (completed || saving) return;
+    try {
+      await drafts.saveRemote(value ?? drafts.snapshot(draft(), currentStep));
+      if (mounted && !completed)
+        super.setState(
+          () => draftStatus = 'ذخیره شد؛ هر وقت خواستی از همین‌جا ادامه بده.',
+        );
+    } catch (_) {
+      if (mounted && !completed)
+        super.setState(
+          () => draftStatus =
+              'نسخهٔ خصوصی روی گوشی ذخیره شد؛ همگام‌سازی پس از اتصال.',
+        );
+    }
+  }
+
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    changed();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed &&
+        draftReady &&
+        !completed &&
+        !saving) {
+      draftTimer?.cancel();
+      changed();
+      unawaited(persist());
+    }
+  }
+
   final fields = <String, TextEditingController>{};
   final selected = <String, Set<String>>{};
   final searches = <String, String>{};
@@ -82,7 +164,13 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
   @override
   void initState() {
     super.initState();
-    final p = widget.profile ?? <String, dynamic>{};
+    drafts = ref.read(profileDraftRepositoryProvider);
+    WidgetsBinding.instance.addObserver(this);
+    currentStep = (widget.initialDraft?['step'] as int?) ?? 0;
+    final p =
+        (widget.initialDraft?['data'] as Map?)?.cast<String, dynamic>() ??
+        widget.profile ??
+        <String, dynamic>{};
     exists = widget.profile != null;
     final details = p['profileDetails'] as Map<String, dynamic>? ?? {};
     for (final name in ['firstName', 'lastName', 'nickName', 'bio', 'job']) {
@@ -114,10 +202,22 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
       if (id != null && id.isNotEmpty)
         (selected[selection['sectionKey'] as String] ??= {}).add(id);
     }
+    for (final controller in fields.values) {
+      controller.addListener(changed);
+    }
+    draftReady = true;
   }
 
   @override
   void dispose() {
+    draftTimer?.cancel();
+    if (draftReady && !completed && !saving) {
+      final value = drafts.snapshot(draft(), currentStep);
+      unawaited(drafts.saveLocal(value).catchError((_) {}));
+      unawaited(drafts.saveRemote(value).catchError((_) {}));
+    }
+    WidgetsBinding.instance.removeObserver(this);
+
     for (final field in fields.values) {
       field.dispose();
     }
@@ -173,6 +273,10 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
                     ?.title ??
                 '',
             'isActive': true,
+            'iconCode': widget.setup.options
+                .where((o) => o.publicId == id)
+                .firstOrNull
+                ?.iconCode,
           },
     ],
   };
@@ -182,14 +286,43 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
       failure = null;
     });
     try {
+      draftTimer?.cancel();
+      await drafts.flush(drafts.snapshot(draft(), currentStep));
       final input = draft()..remove('selections');
-      await ref.read(profileRepositoryProvider).save(input, exists: exists);
+      final savedProfile = await ref
+          .read(profileRepositoryProvider)
+          .save(input, exists: exists);
       exists = true;
-      ref.invalidate(profileProvider);
-      if (mounted)
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('پروفایل شما ذخیره شد.')));
+      completed = true;
+      await drafts.clear().catchError((_) {});
+      final reward = savedProfile?['completionReward'] as Map<String, dynamic>?;
+      // فقط نتیجهٔ تأییدشدهٔ سرور را نشان می‌دهیم؛ در ویرایش دوباره هدیه تکرار نمی‌شود.
+      if (mounted && reward?['giftGranted'] == true) {
+        await showDialog<void>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('هدیهٔ تکمیل پروفایل'),
+            icon: const Icon(Icons.card_giftcard_outlined),
+            content: Text(
+              '${formatRialsAsTomans(reward!['giftAmountRials'])} اعتبار هدیه به کیف پولت اضافه شد.'
+              '${reward['freePlanActive'] == true ? '\nپلن رایگان هم برایت فعال است.' : ''}'
+              '\nهدیه قابل برداشت نیست و می‌توانی آن را برای خدمات داخل برنامه استفاده کنی.',
+            ),
+            actions: [
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('ادامه'),
+              ),
+            ],
+          ),
+        );
+      }
+      if (mounted) {
+        context.go('/home');
+        ref.invalidate(profileProvider);
+        ref.invalidate(profileDraftProvider);
+        showServiceMessage(context, 'پروفایل شما ذخیره شد.');
+      }
     } catch (error) {
       if (mounted) setState(() => failure = mapException(error).message);
     } finally {
@@ -336,6 +469,14 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
                   for (final option in options)
                     FilterChip(
                       label: Text(option.title),
+                      avatar: Icon(
+                        profileOptionIcon(
+                          option.title,
+                          type: option.type,
+                          iconCode: option.iconCode,
+                        ),
+                        size: 18,
+                      ),
                       selected: ids.contains(option.publicId),
                       onSelected:
                           saving ||
@@ -375,8 +516,14 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
     saving: saving,
     error: failure,
     onSave: save,
-    onStepChanged: () => setState(() {}),
-    steps: [
+    initialStep: currentStep,
+    draftStatus: draftStatus,
+    onStepIndexChanged: (step) {
+      currentStep = step;
+      changed();
+      setState(() {});
+    },
+    steps: profileQuestionPages([
       SetupStep(
         title: 'از خودت بگو',
         description: 'با چند پاسخ ساده، پروفایلی بساز که شبیه خودت باشد.',
@@ -386,7 +533,7 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
           field('lastName', 'نام خانوادگی', required: true, maxLength: 64),
           field('nickName', 'نام نمایشی', maxLength: 64),
           FormField<DateTime>(
-            key: ValueKey(birthDate),
+            key: const ValueKey('birth-date'),
             initialValue: birthDate,
             validator: (_) =>
                 birthDate == null ? 'تاریخ تولد را انتخاب کنید.' : null,
@@ -543,8 +690,8 @@ class _ProfileFormState extends ConsumerState<ProfileForm> {
         description:
             'قبل از ذخیره یک بار مرور کن؛ برای اصلاح هر قسمت از دکمهٔ قبلی استفاده کن.',
         icon: Icons.check_circle_outline,
-        children: [ProfileSummaryCard(profile: draft())],
+        children: [ProfileSummaryCard(profile: draft(), previewOnly: true)],
       ),
-    ],
+    ]),
   );
 }

@@ -26,6 +26,7 @@ android {
 
 
     defaultConfig {
+        manifestPlaceholders.putAll(mapOf("appAuthRedirectScheme" to "cafedate"))
         applicationId = "ir.cafedate.cafe_date_mobile"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.

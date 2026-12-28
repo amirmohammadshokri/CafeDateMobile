@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import '../../providers/venue_providers.dart';
 import '../../../../shared/presentation/widgets/setup_wizard.dart';
 import '../../../locations/domain/location_selection.dart';
@@ -12,7 +13,14 @@ class PlacePage extends ConsumerWidget {
   const PlacePage({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-    appBar: AppBar(title: const Text('مکان من')),
+    appBar: AppBar(
+      title: const Text('مکان من'),
+      leading: IconButton(
+        tooltip: 'بازگشت به خانه',
+        icon: const Icon(Icons.arrow_back),
+        onPressed: () => context.go('/home'),
+      ),
+    ),
     body: ref
         .watch(ownPlaceProvider)
         .when(
@@ -152,6 +160,7 @@ class _PlaceFormState extends ConsumerState<PlaceForm> {
         'isClosed': isClosed,
       }, exists: exists);
       exists = true;
+      if (mounted) context.go('/home?section=advertising');
       ref.invalidate(ownPlaceProvider);
       ref.invalidate(venueListProvider);
       if (mounted)
@@ -195,6 +204,9 @@ class _PlaceFormState extends ConsumerState<PlaceForm> {
               DropdownMenuItem(value: 3, child: Text('رستوران')),
               DropdownMenuItem(value: 4, child: Text('کافه بازی')),
               DropdownMenuItem(value: 5, child: Text('کافه رستوران')),
+              DropdownMenuItem(value: 6, child: Text('شهربازی')),
+              DropdownMenuItem(value: 7, child: Text('فضای اختصاصی')),
+              DropdownMenuItem(value: 8, child: Text('مجموعه تفریحی')),
             ],
             onChanged: saving ? null : (v) => setState(() => type = v ?? 1),
           ),

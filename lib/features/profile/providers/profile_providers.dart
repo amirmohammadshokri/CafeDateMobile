@@ -13,7 +13,12 @@ final profileProvider = FutureProvider<Map<String, dynamic>?>((ref) {
       (state) => state.asData?.value.user?.publicId,
     ),
   );
-  if (publicId == null) return Future.value(null);
+  final owner = ref.watch(
+    authControllerProvider.select(
+      (state) => state.asData?.value.user?.isVenueOwner ?? false,
+    ),
+  );
+  if (publicId == null || owner) return Future.value(null);
   return ref.watch(profileRepositoryProvider).load();
 });
 

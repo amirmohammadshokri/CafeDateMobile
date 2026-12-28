@@ -164,32 +164,10 @@ class LocationFields extends ConsumerWidget {
                         );
                     },
             ),
-            Row(
-              spacing: 12,
-              children: [
-                Expanded(
-                  child: InputDecorator(
-                    decoration: const InputDecoration(
-                      labelText: 'عرض جغرافیایی',
-                    ),
-                    child: Text(
-                      value.latitude?.toStringAsFixed(6) ?? '—',
-                      textDirection: TextDirection.ltr,
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: InputDecorator(
-                    decoration: const InputDecoration(
-                      labelText: 'طول جغرافیایی',
-                    ),
-                    child: Text(
-                      value.longitude?.toStringAsFixed(6) ?? '—',
-                      textDirection: TextDirection.ltr,
-                    ),
-                  ),
-                ),
-              ],
+            Text(
+              value.latitude == null
+                  ? 'هنوز نقطه‌ای انتخاب نشده است.'
+                  : 'موقعیت روی نقشه انتخاب شد.',
             ),
             if (field.hasError)
               Text(

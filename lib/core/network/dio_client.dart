@@ -11,7 +11,7 @@ Dio createDio(SessionTransport transport, {required String baseUrl}) {
       headers: {'Accept': 'application/json'},
     ),
   );
-  transport.configure(dio);
   dio.interceptors.add(ApiInterceptor(dio));
+  transport.configure(dio);
   return dio;
 }

@@ -1,3 +1,4 @@
+import '../../domain/entities/registration_path.dart';
 import '../../domain/entities/authenticated_user.dart';
 import '../../domain/entities/otp_challenge.dart';
 import '../models/responses/user_model.dart';
@@ -9,6 +10,9 @@ AuthenticatedUser mapUser(UserModel model) {
     userName: model.userName,
     roles: List.unmodifiable(model.roles),
     permissions: List.unmodifiable(model.permissions),
+    registrationPath: model.registrationPath == 2
+        ? RegistrationPath.venueOwner
+        : RegistrationPath.personal,
   );
 }
 

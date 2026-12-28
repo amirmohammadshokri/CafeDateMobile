@@ -1,5 +1,18 @@
 param([Parameter(Mandatory=$true)][string]$ApiBaseUrl, [switch]$Development)
 $ErrorActionPreference='Stop'
+# این تنظیم‌ها فقط برای همین اجرا هستند و نصب‌های سیستم را تغییر نمی‌دهند.
+if (!$env:ANDROID_HOME -and (Test-Path -LiteralPath 'C:\src\android-sdk')) {
+ $env:ANDROID_HOME='C:\src\android-sdk'
+}
+if (!$env:JAVA_HOME -or !(Test-Path -LiteralPath (Join-Path $env:JAVA_HOME 'bin\java.exe'))) {
+ $javaRoot='C:\Program Files\Eclipse Adoptium'
+ $javaInstallation=Get-ChildItem -LiteralPath $javaRoot -Directory -ErrorAction SilentlyContinue |
+  Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'bin\javac.exe') } |
+  Sort-Object Name -Descending | Select-Object -First 1
+ if (!$javaInstallation) { throw 'Java JDK was not found. Configure JAVA_HOME to your JDK folder.' }
+ $env:JAVA_HOME=$javaInstallation.FullName
+}
+
 if ($env:CAFE_DATE_MAVEN_MIRROR) {
  $gradleHome = if ($env:GRADLE_USER_HOME) { $env:GRADLE_USER_HOME } else { Join-Path $env:USERPROFILE '.gradle' }
  $initDirectory=Join-Path $gradleHome 'init.d'

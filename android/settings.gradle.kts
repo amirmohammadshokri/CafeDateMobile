@@ -37,4 +37,8 @@ plugins {
     id("org.jetbrains.kotlin.android") version "2.2.20" apply false
 }
 
+if (System.getenv("CAFE_DATE_OFFLINE_BUILD") == "true") {
+    gradle.startParameter.isOffline = true
+}
+
 include(":app")

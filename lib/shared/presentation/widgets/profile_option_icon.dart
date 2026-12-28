@@ -1,0 +1,58 @@
+import 'package:flutter/material.dart';
+
+IconData profileOptionIcon(String title, {int? type, String? iconCode}) {
+  const icons = <String, IconData>{
+    'person_outline': Icons.person_outline,
+    'restaurant_outlined': Icons.restaurant_outlined,
+    'verified_user_outlined': Icons.verified_user_outlined,
+    'cake_outlined': Icons.cake_outlined,
+    'visibility_outlined': Icons.visibility_outlined,
+    'menu_book_outlined': Icons.menu_book_outlined,
+    'self_improvement_outlined': Icons.self_improvement_outlined,
+    'hiking_outlined': Icons.hiking_outlined,
+    'location_city_outlined': Icons.location_city_outlined,
+    'handshake_outlined': Icons.handshake_outlined,
+    'explore_outlined': Icons.explore_outlined,
+    'flight_outlined': Icons.flight_outlined,
+    'fitness_center_outlined': Icons.fitness_center_outlined,
+    'mic_external_on_outlined': Icons.mic_external_on_outlined,
+    'psychology_outlined': Icons.psychology_outlined,
+    'downhill_skiing_outlined': Icons.downhill_skiing_outlined,
+    'groups_outlined': Icons.groups_outlined,
+    'movie_outlined': Icons.movie_outlined,
+    'celebration_outlined': Icons.celebration_outlined,
+    'yard_outlined': Icons.yard_outlined,
+    'card_giftcard_outlined': Icons.card_giftcard_outlined,
+    'volunteer_activism_outlined': Icons.volunteer_activism_outlined,
+    'spa_outlined': Icons.spa_outlined,
+    'language_outlined': Icons.language_outlined,
+    'camera_alt_outlined': Icons.camera_alt_outlined,
+    'lightbulb_outline': Icons.lightbulb_outline,
+    'palette_outlined': Icons.palette_outlined,
+    'smile':
+        Icons.sentiment_very_satisfied_outlined,
+    'interests_outlined': Icons.interests_outlined,
+    'wb_sunny_outlined': Icons.wb_sunny_outlined,
+    'edit_note_outlined': Icons.edit_note_outlined,
+    'museum_outlined': Icons.museum_outlined,
+    'music_note_outlined': Icons.music_note_outlined,
+    'park_outlined': Icons.park_outlined,
+    'casino_outlined': Icons.casino_outlined,
+    'sports_tennis_outlined': Icons.sports_tennis_outlined,
+    'local_cafe_outlined': Icons.local_cafe_outlined,
+    'pets_outlined': Icons.pets_outlined,
+    'favorite_outline': Icons.favorite_outline,
+    'forest_outlined': Icons.forest_outlined,
+    'trending_up_outlined': Icons.trending_up_outlined,
+    'people_outline': Icons.people_outline,
+  };
+  return icons[iconCode] ??
+      switch (type) {
+        4 => Icons.language_outlined,
+        5 => Icons.visibility_outlined,
+        6 => Icons.palette_outlined,
+        1 => Icons.psychology_outlined,
+        2 => Icons.favorite_outline,
+        _ => Icons.interests_outlined,
+      };
+}

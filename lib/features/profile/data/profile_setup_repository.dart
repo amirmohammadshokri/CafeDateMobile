@@ -4,8 +4,10 @@ class ProfileOption {
   ProfileOption.fromJson(Map<String, dynamic> json)
     : publicId = json['publicId'] as String,
       type = json['type'] as int,
-      title = json['title'] as String;
+      title = json['title'] as String,
+      iconCode = json['iconCode'] as String?;
   final String publicId, title;
+  final String? iconCode;
   final int type;
 }
 

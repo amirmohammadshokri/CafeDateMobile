@@ -13,11 +13,13 @@ class ProfileRepository {
     }
   }
 
-  Future<void> save(Map<String, dynamic> input, {required bool exists}) async {
-    if (exists) {
-      await _dio.put<void>('/me/profile', data: input);
-    } else {
-      await _dio.post<void>('/me/profile', data: input);
-    }
+  Future<Map<String, dynamic>?> save(
+    Map<String, dynamic> input, {
+    required bool exists,
+  }) async {
+    final response = exists
+        ? await _dio.put<Map<String, dynamic>>('/me/profile', data: input)
+        : await _dio.post<Map<String, dynamic>>('/me/profile', data: input);
+    return response.data;
   }
 }

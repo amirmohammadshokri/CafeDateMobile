@@ -11,4 +11,3 @@ final provincesProvider = FutureProvider<List<LocationItem>>(
 final citiesProvider = FutureProvider.family<List<LocationItem>, String>(
   (ref, provinceId) => ref.watch(locationRepositoryProvider).cities(provinceId),
 );
-

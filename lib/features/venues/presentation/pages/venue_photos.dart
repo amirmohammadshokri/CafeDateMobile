@@ -1,3 +1,4 @@
+import '../../../../app/theme/app_theme.dart';
 import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -50,7 +51,7 @@ class _VenuePhotosState extends State<VenuePhotos> {
         children: [
           if (widget.photos.isEmpty)
             const ColoredBox(
-              color: Color(0xff291f35),
+              color: CafeColors.elevated,
               child: Center(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,

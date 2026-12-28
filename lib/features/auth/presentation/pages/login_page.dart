@@ -37,8 +37,12 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     final auth = ref.watch(authControllerProvider).asData?.value;
     final busy = auth?.busy ?? false;
     return AuthFrame(
-      title: 'شروع یک آشنایی تازه',
-      subtitle: 'شماره موبایل خود را برای دریافت کد ورود وارد کنید.',
+      title: registrationPath == RegistrationPath.venueOwner
+          ? 'معرفی کسب‌وکار شما'
+          : 'شروع یک آشنایی تازه',
+      subtitle: registrationPath == RegistrationPath.venueOwner
+          ? 'ثبت مسئول مکان، معرفی محل قرار و مدیریت آفرها و تبلیغات'
+          : 'شماره موبایل خود را برای دریافت کد ورود وارد کنید.',
       child: AutofillGroup(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

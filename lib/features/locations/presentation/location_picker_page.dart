@@ -12,8 +12,10 @@ class LocationPickerPage extends ConsumerStatefulWidget {
     this.initialPoint,
     this.cityName,
     this.provinceName,
+    this.viewOnly = false,
   });
   final LatLng? initialPoint;
+  final bool viewOnly;
   final String? cityName, provinceName;
   @override
   ConsumerState<LocationPickerPage> createState() => _LocationPickerPageState();
@@ -101,30 +103,34 @@ class _LocationPickerPageState extends ConsumerState<LocationPickerPage> {
   Widget build(BuildContext context) {
     final source = ref.watch(mapSourceProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('انتخاب موقعیت مکان')),
+      appBar: AppBar(
+        title: Text(widget.viewOnly ? 'موقعیت مکان' : 'انتخاب موقعیت مکان'),
+      ),
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-            child: TextField(
-              controller: searchInput,
-              textInputAction: TextInputAction.search,
-              onSubmitted: (_) => search(),
-              decoration: InputDecoration(
-                labelText: 'جست‌وجوی شهر، خیابان یا مکان',
-                suffixIcon: IconButton(
-                  onPressed: searching ? null : () => search(),
-                  icon: const Icon(Icons.search),
+          if (!widget.viewOnly)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+              child: TextField(
+                controller: searchInput,
+                textInputAction: TextInputAction.search,
+                onSubmitted: (_) => search(),
+                decoration: InputDecoration(
+                  labelText: 'جست‌وجوی شهر، خیابان یا مکان',
+                  suffixIcon: IconButton(
+                    onPressed: searching ? null : () => search(),
+                    icon: const Icon(Icons.search),
+                  ),
                 ),
               ),
             ),
-          ),
           if (searching) const LinearProgressIndicator(),
           if (searchError != null)
-            Padding(
-              padding: const EdgeInsets.all(8),
-              child: Text(searchError!),
-            ),
+            if (!widget.viewOnly)
+              Padding(
+                padding: const EdgeInsets.all(8),
+                child: Text(searchError!),
+              ),
           if (results.isNotEmpty)
             ConstrainedBox(
               constraints: const BoxConstraints(maxHeight: 180),
@@ -147,9 +153,13 @@ class _LocationPickerPageState extends ConsumerState<LocationPickerPage> {
                 ],
               ),
             ),
-          const Padding(
+          Padding(
             padding: EdgeInsets.all(12),
-            child: Text('نقشه را جابه‌جا کنید و روی محل دقیق مکان بزنید.'),
+            child: Text(
+              widget.viewOnly
+                  ? 'موقعیت ثبت‌شدهٔ مکان'
+                  : 'نقشه را جابه‌جا کنید و روی محل دقیق مکان بزنید.',
+            ),
           ),
           if (tileError)
             MaterialBanner(
@@ -182,14 +192,18 @@ class _LocationPickerPageState extends ConsumerState<LocationPickerPage> {
                       if (widget.initialPoint == null &&
                           cityCenter == null &&
                           widget.cityName != null)
-                        search(city: true);
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          if (mounted) search(city: true);
+                        });
                     },
                     minZoom: 3,
                     maxZoom: 19,
-                    onTap: (_, point) => setState(() {
-                      selected = point;
-                      pointChosen = true;
-                    }),
+                    onTap: widget.viewOnly
+                        ? null
+                        : (_, point) => setState(() {
+                            selected = point;
+                            pointChosen = true;
+                          }),
                   ),
                   children: [
                     TileLayer(
@@ -267,17 +281,17 @@ class _LocationPickerPageState extends ConsumerState<LocationPickerPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (selected != null)
-                    Text(
-                      'عرض: ${selected!.latitude.toStringAsFixed(6)}    طول: ${selected!.longitude.toStringAsFixed(6)}',
-                      textAlign: TextAlign.center,
-                    ),
                   const SizedBox(height: 8),
                   FilledButton(
                     onPressed: selected == null
                         ? null
-                        : () => Navigator.pop(context, selected),
-                    child: const Text('تأیید این موقعیت'),
+                        : () => Navigator.pop(
+                            context,
+                            widget.viewOnly ? null : selected,
+                          ),
+                    child: Text(
+                      widget.viewOnly ? 'بازگشت' : 'تأیید این موقعیت',
+                    ),
                   ),
                 ],
               ),

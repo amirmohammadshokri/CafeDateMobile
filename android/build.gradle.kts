@@ -1,5 +1,14 @@
 allprojects {
     repositories {
+        // اختیاری: استفاده از فایل‌های Flutter موجود در حافظهٔ ساخت، بدون دریافت مجدد.
+        val localFlutter = System.getenv("CAFE_DATE_FLUTTER_MAVEN")
+        if (!localFlutter.isNullOrBlank()) {
+            exclusiveContent {
+                forRepository { maven { url = uri(localFlutter) } }
+                filter { includeGroup("io.flutter") }
+            }
+        }
+
         val mirror = System.getenv("CAFE_DATE_MAVEN_MIRROR")
         if (!mirror.isNullOrBlank()) {
             maven("$mirror/google")
