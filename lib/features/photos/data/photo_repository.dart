@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:image_picker/image_picker.dart';
+import 'media_format.dart';
 
 class PhotoItem {
   const PhotoItem(this.publicId);
@@ -31,12 +32,22 @@ class PhotoRepository {
   }
 
   Future<void> upload(String category, XFile file) async {
+    final size = await file.length();
+    if (size == 0) throw const FormatException('عکس را انتخاب کنید.');
+    final header = await file
+        .openRead(0, size < 12 ? size : 12)
+        .fold<List<int>>(<int>[], (bytes, chunk) => bytes..addAll(chunk));
+    final format = MediaFormat.identify(header);
+    if (format == null || format == MediaFormat.pdf) {
+      throw const FormatException('فقط عکس JPEG، PNG یا WebP مجاز است.');
+    }
     final form = FormData.fromMap({
       'category': category,
       'file': MultipartFile.fromStream(
         () => file.openRead(),
-        await file.length(),
-        filename: file.name,
+        size,
+        filename: 'photo.${format.extension}',
+        contentType: DioMediaType.parse(format.mimeType),
       ),
     });
     await _dio.post<void>('/me/photos', data: form);

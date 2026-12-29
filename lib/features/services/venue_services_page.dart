@@ -1,10 +1,12 @@
 import 'dart:typed_data';
 import 'package:dio/dio.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../app/providers/network_providers.dart';
 import '../../core/network/error_mapping/map_exception.dart';
+import '../photos/data/media_format.dart';
 import 'service_support.dart';
 
 class VenueServicesPage extends ConsumerWidget {
@@ -75,31 +77,60 @@ class _VenueServicesFormState extends ConsumerState<_VenueServicesForm> {
     }
   }
 
-  Future<void> upload(ImageSource source) async {
+  static const _documentLimit = 5 * 1024 * 1024;
+  static const _documentsPath = '/me/services/venue/documents';
+
+  Future<Uint8List?> _chooseDocument(ImageSource? source) async {
+    if (source != null) {
+      final file = await ImagePicker().pickImage(source: source);
+      if (file == null) return null;
+      _checkSize(await file.length());
+      return file.readAsBytes();
+    }
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const ['jpg', 'jpeg', 'png', 'pdf'],
+      withReadStream: true,
+    );
+    final file = result?.files.single;
+    if (file == null) return null;
+    _checkSize(file.size);
+    final stream = file.readStream;
+    if (stream == null) return file.bytes;
+    final bytes = BytesBuilder(copy: false);
+    await for (final chunk in stream) {
+      _checkSize(bytes.length + chunk.length);
+      bytes.add(chunk);
+    }
+    return bytes.takeBytes();
+  }
+
+  void _checkSize(int bytes) {
+    if (bytes <= 0 || bytes > _documentLimit) {
+      throw const FormatException('مدرک باید حداکثر ۵ مگابایت باشد.');
+    }
+  }
+
+  Future<void> upload([ImageSource? source]) async {
     setState(() => busy = true);
     try {
-      final file = await ImagePicker().pickImage(source: source);
-      if (file == null) return;
-      final bytes = await file.readAsBytes();
-      if (bytes.length > 5 * 1024 * 1024) throw Exception('large');
-      final isPng = bytes.length > 4 && bytes[0] == 137 && bytes[1] == 80;
-      final isJpeg = bytes.length > 2 && bytes[0] == 255 && bytes[1] == 216;
-      if (!isPng && !isJpeg) {
-        if (mounted)
-          showServiceMessage(context, 'فقط تصویر JPG یا PNG انتخاب کنید.');
-        return;
+      final bytes = await _chooseDocument(source);
+      if (bytes == null || !mounted) return;
+      final format = MediaFormat.identify(bytes);
+      if (format == null || format == MediaFormat.webp) {
+        throw const FormatException(
+          'فقط تصویر JPEG، PNG یا فایل PDF انتخاب کنید.',
+        );
       }
       final data = FormData.fromMap({
         'kind': kind,
         'file': MultipartFile.fromBytes(
           bytes,
-          filename: isPng ? 'document.png' : 'document.jpg',
-          contentType: DioMediaType('image', isPng ? 'png' : 'jpeg'),
+          filename: 'document.${format.extension}',
+          contentType: DioMediaType.parse(format.mimeType),
         ),
       });
-      await ref
-          .read(dioProvider)
-          .post('/me/services/venue/documents', data: data);
+      await ref.read(dioProvider).post(_documentsPath, data: data);
       ref.invalidate(venueServiceProvider);
       if (mounted)
         showServiceMessage(
@@ -110,9 +141,7 @@ class _VenueServicesFormState extends ConsumerState<_VenueServicesForm> {
       if (mounted)
         showServiceMessage(
           context,
-          e.toString().contains('large')
-              ? 'حجم تصویر باید حداکثر ۵ مگابایت باشد.'
-              : mapException(e).message,
+          e is FormatException ? e.message : mapException(e).message,
         );
     } finally {
       if (mounted) setState(() => busy = false);
@@ -125,13 +154,23 @@ class _VenueServicesFormState extends ConsumerState<_VenueServicesForm> {
       final r = await ref
           .read(dioProvider)
           .get<List<int>>(
-            '/me/services/venue/documents/${doc['publicId']}',
+            '$_documentsPath/${Uri.encodeComponent(doc['publicId'] as String)}',
             options: Options(responseType: ResponseType.bytes),
           );
       if (!mounted) return;
-      if (r.headers.value('content-type')?.startsWith('image/') != true) {
-        showServiceMessage(context, 'این مدرک در پنل مدیریت قابل بررسی است.');
+      final bytes = Uint8List.fromList(r.data!);
+      final contentType = r.headers.value(Headers.contentTypeHeader);
+      if (contentType?.startsWith('application/pdf') == true) {
+        await FilePicker.platform.saveFile(
+          fileName: 'venue-document.pdf',
+          type: FileType.custom,
+          allowedExtensions: const ['pdf'],
+          bytes: bytes,
+        );
         return;
+      }
+      if (contentType?.startsWith('image/') != true) {
+        throw const FormatException('نوع این مدرک قابل نمایش نیست.');
       }
       await showDialog<void>(
         context: context,
@@ -139,11 +178,7 @@ class _VenueServicesFormState extends ConsumerState<_VenueServicesForm> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Flexible(
-                child: InteractiveViewer(
-                  child: Image.memory(Uint8List.fromList(r.data!)),
-                ),
-              ),
+              Flexible(child: InteractiveViewer(child: Image.memory(bytes))),
               TextButton(
                 onPressed: () => Navigator.pop(c),
                 child: const Text('بستن'),
@@ -153,7 +188,12 @@ class _VenueServicesFormState extends ConsumerState<_VenueServicesForm> {
         ),
       );
     } catch (e) {
-      if (mounted) showServiceMessage(context, mapException(e).message);
+      if (mounted) {
+        showServiceMessage(
+          context,
+          e is FormatException ? e.message : mapException(e).message,
+        );
+      }
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -188,7 +228,7 @@ class _VenueServicesFormState extends ConsumerState<_VenueServicesForm> {
           style: Theme.of(context).textTheme.titleLarge,
         ),
         const Text(
-          'کارت ملی مسئول مکان و جواز کسب یا قرارداد لازم است. تصاویر خصوصی هستند و فقط شما و مدیریت به آن‌ها دسترسی دارید.',
+          'کارت ملی مسئول مکان و جواز کسب یا قرارداد لازم است. فقط شما و مدیریت به این مدارک دسترسی دارید.',
         ),
         for (final doc
             in (widget.data['documents'] as List).cast<Map<String, dynamic>>())
@@ -219,9 +259,9 @@ class _VenueServicesFormState extends ConsumerState<_VenueServicesForm> {
           spacing: 12,
           children: [
             OutlinedButton.icon(
-              onPressed: busy ? null : () => upload(ImageSource.gallery),
-              icon: const Icon(Icons.photo_library_outlined),
-              label: const Text('انتخاب تصویر'),
+              onPressed: busy ? null : upload,
+              icon: const Icon(Icons.attach_file),
+              label: const Text('انتخاب فایل مدرک'),
             ),
             OutlinedButton.icon(
               onPressed: busy ? null : () => upload(ImageSource.camera),
@@ -231,7 +271,7 @@ class _VenueServicesFormState extends ConsumerState<_VenueServicesForm> {
           ],
         ),
         const Text(
-          'JPG یا PNG، حداکثر ۵ مگابایت. ارسال مدرک جدید، وضعیت مکان را به بررسی مجدد می‌برد.',
+          'JPEG، PNG یا PDF تا ۵ مگابایت. با ارسال مدرک جدید، وضعیت مکان دوباره بررسی می‌شود.',
         ),
         const SizedBox(height: 28),
         Text('پذیرش و ظرفیت', style: Theme.of(context).textTheme.titleLarge),

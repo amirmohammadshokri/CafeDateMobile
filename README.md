@@ -12,3 +12,9 @@ Configure MAP_SEARCH_URL to switch to a compatible hosted/self-hosted Photon end
 Map city centering uses the selected city/province; the user must tap the exact point before confirming.
 The public Photon demo has no uptime guarantee and should be replaced for larger usage:
 https://github.com/komoot/photon#demo-server
+
+### گفتگو و فایل‌ها
+
+- در نسخهٔ وب، پراکسی همان دامنه باید هم مسیر `/api` و هم مسیر `/hubs/chat` را به بک‌اند هدایت کند. برای مسیر هاب که از SignalR Long Polling استفاده می‌کند، زمان انتظار پاسخ پراکسی را حداقل ۱۰۰ ثانیه بگذارید.
+- تصاویر پروفایل، تصاویر مکان و مدارک از API خوانده می‌شوند. تنظیم سرویس ذخیره‌سازی در بک‌اند انجام می‌شود.
+- مدارک مکان در قالب JPEG، PNG یا PDF تا ۵ مگابایت پذیرفته می‌شوند.

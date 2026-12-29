@@ -28,7 +28,13 @@ class _PhotoGalleryState extends ConsumerState<PhotoGallery> {
         await repository.upload(widget.category, file);
       }
     } catch (error) {
-      if (mounted) setState(() => failure = mapException(error).message);
+      if (mounted) {
+        setState(() {
+          failure = error is FormatException
+              ? error.message
+              : mapException(error).message;
+        });
+      }
     } finally {
       if (mounted) {
         ref.invalidate(photosProvider(widget.category));

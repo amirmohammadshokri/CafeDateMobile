@@ -170,6 +170,8 @@ class _ShopPageState extends ConsumerState<ShopPage> {
                       Text(
                         '${f['title'] ?? f['code'] ?? 'قابلیت'}: ${f['code'] == 'BOOST'
                             ? 'با موجودی نوبت بوست'
+                            : f['code'] == 'DIRECT_CHAT'
+                            ? 'با اعتبار درخواست گفتگو'
                             : f['isUnlimited'] == true
                             ? 'نامحدود'
                             : 'روزانه ${formatPersianNumber(f['dailyLimit'] ?? '—')}'}',
@@ -186,7 +188,12 @@ class _ShopPageState extends ConsumerState<ShopPage> {
                               ? null
                               : () => buy(p, price['period'] as int),
                           child: Text(
-                            '${const {1: 'هفتگی', 2: 'ماهانه', 3: 'سالانه'}[price['period']]} — ${formatRialsAsTomans((price['price'] as num) * 10)}',
+                            [
+                              '${const {1: 'هفتگی', 2: 'ماهانه', 3: 'سالانه'}[price['period']]} — ${formatRialsAsTomans((price['price'] as num) * 10)}',
+                              if ((price['giftChatCount'] as num? ?? 0) > 0)
+                                '${formatPersianNumber(price['giftChatCount'])} اعتبار هدیهٔ گفتگو',
+                            ].join('\n'),
+                            textAlign: TextAlign.center,
                           ),
                         ),
                       ),

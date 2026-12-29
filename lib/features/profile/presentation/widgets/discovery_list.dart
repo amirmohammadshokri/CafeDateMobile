@@ -1,3 +1,4 @@
+import '../../../chat/presentation/widgets/start_chat_button.dart';
 import 'discovery_usage_hint.dart';
 import 'discovery_like_button.dart';
 import '../../domain/discovery_filters.dart';
@@ -472,6 +473,10 @@ class DiscoveryProfileCard extends StatelessWidget {
                   key: ValueKey(profile['publicId']),
                   profileId: profile['publicId'] as String,
                   initiallyLiked: profile['isLiked'] == true,
+                ),
+                StartChatButton(
+                  key: ValueKey('chat-${profile['publicId']}'),
+                  peerId: profile['publicId'] as String,
                 ),
                 const SizedBox(height: 8),
                 FilledButton.icon(

@@ -1,3 +1,4 @@
+import '../../../chat/presentation/widgets/start_chat_button.dart';
 import 'like_notification_listener.dart';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -259,6 +260,10 @@ class _FullLike extends StatelessWidget {
                 DiscoveryLikeButton(
                   profileId: p['publicId'] as String,
                   initiallyLiked: sent || matched,
+                ),
+                StartChatButton(
+                  peerId: p['publicId'] as String,
+                  matched: matched,
                 ),
               ],
             ),

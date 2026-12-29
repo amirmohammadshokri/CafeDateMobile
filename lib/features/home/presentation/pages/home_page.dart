@@ -88,6 +88,12 @@ class _HomePageState extends ConsumerState<HomePage> {
     final page = Scaffold(
       appBar: AppBar(
         actions: [
+          if (likeEnabled)
+            IconButton(
+              tooltip: 'گفتگوها',
+              icon: const Icon(Icons.chat_bubble_outline),
+              onPressed: () => context.push('/chat'),
+            ),
           if (!business)
             IconButton(
               tooltip: 'جست‌وجوی افراد و مکان‌ها',

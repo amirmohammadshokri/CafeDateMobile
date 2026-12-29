@@ -1,4 +1,7 @@
 import '../../features/profile/presentation/pages/my_profile_view_page.dart';
+import '../../features/chat/presentation/pages/chat_inbox_page.dart';
+import '../../features/chat/presentation/pages/chat_settings_page.dart';
+import '../../features/chat/presentation/pages/chat_thread_page.dart';
 import '../../features/services/top_up_page.dart';
 import '../../features/services/wallet_page.dart';
 import '../../features/services/service_preferences_page.dart';
@@ -42,11 +45,15 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path == '/home' ||
                 path == '/locations' ||
                 path == '/profile' ||
+                (path == '/my-profile' && !value.user!.isVenueOwner) ||
                 path == '/wallet' ||
                 path == '/topup' ||
                 path == '/reservations' ||
                 (!value.user!.isVenueOwner &&
-                    (path == '/services' || path == '/shop')) ||
+                    (path == '/services' ||
+                        path == '/shop' ||
+                        path == '/chat' ||
+                        path.startsWith('/chat/'))) ||
                 (value.user!.isVenueOwner && path == '/venue-services') ||
                 ((path == '/place' || path == '/owner-profile') &&
                     value.user!.isVenueOwner)
@@ -59,6 +66,18 @@ final routerProvider = Provider<GoRouter>((ref) {
       return path == '/login' ? null : '/login';
     },
     routes: [
+      GoRoute(path: '/chat', builder: (_, _) => const ChatInboxPage()),
+      GoRoute(
+        path: '/chat/settings',
+        builder: (_, _) => const ChatSettingsPage(),
+      ),
+      GoRoute(
+        path: '/chat/thread/:id',
+        builder: (_, state) => ChatThreadPage(
+          key: ValueKey(state.pathParameters['id']),
+          conversationId: state.pathParameters['id']!,
+        ),
+      ),
       GoRoute(
         path: '/topup',
         builder: (_, _) => TopUpPage(
